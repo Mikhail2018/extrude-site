@@ -1,0 +1,334 @@
+<!DOCTYPE html>
+<html class="dark" lang="ru">
+<head>
+    <meta charset="utf-8" />
+    <meta content="width=device-width, initial-scale=1.0" name="viewport" />
+    <title>EXTRUDE | Прецизионная 3D-печать</title>
+    
+    <!-- Scripts & Styles from source -->
+    <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700;800;900&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+    <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet" />
+    
+    <!-- Required React/Router CDNs -->
+    <script src="https://unpkg.com/react@18/umd/react.development.js" crossorigin></script>
+    <script src="https://unpkg.com/react-dom@18/umd/react-dom.development.js" crossorigin></script>
+    <script src="https://unpkg.com/history@5/umd/history.development.js" crossorigin></script>
+    <script src="https://unpkg.com/react-router@6.3.0/umd/react-router.development.js" crossorigin></script>
+    <script src="https://unpkg.com/react-router-dom@6.3.0/umd/react-router-dom.development.js" crossorigin></script>
+    <script src="https://unpkg.com/babel-standalone@6/babel.min.js"></script>
+
+    <script id="tailwind-config">
+        tailwind.config = {
+            darkMode: "class",
+            theme: {
+                extend: {
+                    colors: {
+                        "on-surface": "#e5e2e1",
+                        "surface-bright": "#393939",
+                        "inverse-surface": "#e5e2e1",
+                        "on-tertiary-container": "#282a2b",
+                        "on-primary-container": "#541200",
+                        "surface-variant": "#353534",
+                        "primary": "#ffb5a0",
+                        "on-secondary-container": "#b6b5b4",
+                        "surface-dim": "#131313",
+                        "on-error": "#690005",
+                        "on-secondary-fixed-variant": "#474747",
+                        "primary-fixed-dim": "#ffb5a0",
+                        "background": "#131313",
+                        "surface-container-high": "#2a2a2a",
+                        "on-primary-fixed": "#3b0900",
+                        "secondary-fixed-dim": "#c8c6c5",
+                        "tertiary": "#c6c6c6",
+                        "surface-container-lowest": "#0e0e0e",
+                        "on-primary": "#5f1500",
+                        "secondary-container": "#474747",
+                        "on-error-container": "#ffdad6",
+                        "secondary-fixed": "#e4e2e1",
+                        "outline": "#ab8980",
+                        "on-tertiary": "#2f3131",
+                        "on-tertiary-fixed-variant": "#454747",
+                        "error": "#ffb4ab",
+                        "error-container": "#93000a",
+                        "tertiary-fixed": "#e2e2e2",
+                        "inverse-primary": "#b02f00",
+                        "surface-container": "#201f1f",
+                        "secondary": "#c8c6c5",
+                        "primary-container": "#ff5722",
+                        "on-background": "#e5e2e1",
+                        "tertiary-container": "#909191",
+                        "on-primary-fixed-variant": "#862200",
+                        "surface-container-highest": "#353534",
+                        "surface-container-low": "#1c1b1b",
+                        "primary-fixed": "#ffdbd1",
+                        "surface-tint": "#ffb5a0",
+                        "tertiary-fixed-dim": "#c6c6c6",
+                        "inverse-on-surface": "#313030",
+                        "on-secondary-fixed": "#1b1c1c",
+                        "on-secondary": "#303030",
+                        "on-surface-variant": "#e4beb4",
+                        "outline-variant": "#5b4039",
+                        "surface": "#131313",
+                        "on-tertiary-fixed": "#1a1c1c"
+                    },
+                    fontFamily: {
+                        "headline": ["Space Grotesk"],
+                        "body": ["Inter"],
+                        "label": ["Inter"]
+                    },
+                    borderRadius: {"DEFAULT": "0.125rem", "lg": "0.25rem", "xl": "0.5rem", "full": "0.75rem"},
+                },
+            },
+        }
+    </script>
+    <style>
+        body { margin: 0; padding: 0; }
+        .material-symbols-outlined {
+            font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+        }
+        .glass-hud, .glass-panel {
+            background: rgba(53, 53, 52, 0.6);
+            backdrop-filter: blur(16px);
+        }
+        .filament-gradient {
+            background: linear-gradient(135deg, #ff5722 0%, #ffb5a0 100%);
+        }
+        .hide-scrollbar::-webkit-scrollbar { display: none; }
+        .hide-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+        .custom-scrollbar::-webkit-scrollbar { width: 4px; }
+        .custom-scrollbar::-webkit-scrollbar-track { background: #131313; }
+        .custom-scrollbar::-webkit-scrollbar-thumb { background: #ff5722; }
+    </style>
+</head>
+<body class="bg-background text-on-surface font-body selection:bg-primary-container selection:text-on-primary-container">
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState, useEffect } = React;
+        const { createRoot } = ReactDOM;
+        const { MemoryRouter, Routes, Route, Link, useNavigate, useLocation } = ReactRouterDOM;
+
+        // --- COMPONENTS ---
+
+        const NavLinkItem = ({ to, children, isActive }) => (
+            <Link 
+                to={to} 
+                className={`font-['Space_Grotesk'] font-bold tracking-tight uppercase text-xs ${isActive ? 'text-[#ffb5a0] border-b-2 border-[#ff5722] pb-1' : 'text-[#c8c6c5] hover:text-[#ffb5a0] transition-colors'}`}
+            >
+                {children}
+            </Link>
+        );
+
+        const Navbar = () => {
+            const location = useLocation();
+            
+            return (
+                <nav className="fixed top-0 w-full z-50 bg-[#131313] flex justify-between items-center px-8 h-20 max-w-full mx-auto">
+                    <div className="text-2xl font-black tracking-tighter text-[#ff5722] dark:text-[#ffb5a0] font-headline uppercase">
+                        EXTRUDE
+                    </div>
+                    <div className="hidden md:flex items-center space-x-8">
+                        <NavLinkItem to="/" isActive={location.pathname === '/'}>Главная</NavLinkItem>
+                        <NavLinkItem to="/catalog" isActive={location.pathname === '/catalog'}>Каталог</NavLinkItem>
+                        <NavLinkItem to="/order" isActive={location.pathname === '/order'}>Заказать</NavLinkItem>
+                        <NavLinkItem to="/faq" isActive={location.pathname === '/faq'}>Частые вопросы</NavLinkItem>
+                    </div>
+                    <div className="flex items-center gap-6">
+                        <Link to="/order" className="active:scale-95 transition-transform bg-primary-container text-on-primary-container px-6 py-2.5 font-headline font-bold text-xs uppercase tracking-widest rounded-lg">
+                            Начать работу
+                        </Link>
+                    </div>
+                </nav>
+            );
+        };
+
+        const Footer = () => (
+            <footer className="bg-[#0e0e0e] w-full py-12 px-8 border-t border-[#353534]/20">
+                <div className="max-w-7xl mx-auto grid grid-cols-1 md:grid-cols-3 gap-8 items-center">
+                    <div>
+                        <div className="text-lg font-bold text-[#ffb5a0] font-headline uppercase tracking-tighter mb-4">EXTRUDE</div>
+                        <p className="font-['Inter'] text-sm tracking-wide text-[#c8c6c5] max-w-xs">Прецизионные услуги 3D-печати, основанные на передовых технологиях экструзии.</p>
+                    </div>
+                    <div className="flex flex-wrap justify-center gap-6">
+                        <a className="font-['Inter'] text-sm tracking-wide text-[#c6c6c6] hover:text-[#ff5722] transition-colors" href="#">Политика конфиденциальности</a>
+                        <a className="font-['Inter'] text-sm tracking-wide text-[#c6c6c6] hover:text-[#ff5722] transition-colors" href="#">Условия использования</a>
+                        <a className="font-['Inter'] text-sm tracking-wide text-[#c6c6c6] hover:text-[#ff5722] transition-colors" href="#">Поддержка</a>
+                    </div>
+                    <div className="flex justify-end gap-6">
+                        <a className="font-['Inter'] text-sm tracking-wide text-[#c6c6c6] hover:text-[#ff5722] transition-colors" href="#">Instagram</a>
+                        <a className="font-['Inter'] text-sm tracking-wide text-[#c6c6c6] hover:text-[#ff5722] transition-colors" href="#">LinkedIn</a>
+                    </div>
+                </div>
+                <div className="mt-12 pt-8 border-t border-[#353534]/10 text-center max-w-7xl mx-auto">
+                    <p className="font-['Inter'] text-xs tracking-widest text-[#c8c6c5]/50 uppercase">© 2024 EXTRUDE Precision Editorial. Все права защищены.</p>
+                </div>
+            </footer>
+        );
+
+        // --- PAGES ---
+
+        const HomePage = () => {
+            return (
+                <main className="pt-20">
+                    <section className="relative min-h-[921px] flex items-center overflow-hidden px-8">
+                        <div className="absolute inset-0 z-0">
+                            <div className="absolute inset-0 bg-gradient-to-r from-background via-background/80 to-transparent z-10"></div>
+                            <img alt="3D Printer Close Up" className="w-full h-full object-cover" src="https://lh3.googleusercontent.com/aida-public/AB6AXuDX_06ygyIJ6G5JK42uyBPWgl_eeRISWVFrwm8U56TbUepjZYvp-kINxz85H9ufGS1oCJWeYrbNfQdjDjp6nmSaENNxgS6xIalkOQAKQrb6qgk5s1hVhfty5KAX8ni2yFMTQPQAvcv1HPf1Le0sHxhSvcvxFAhyBmlBiCoPlCadM-9g0q1m6-Ak7ru_jviqi-GmGBtCg5Eu-tAS2QQ3BW6W2MeHqzX3ccwCOoHg9LwceOPVw4MCUjDVnGeXXQRBl0taaqRxGN5yAdIu" />
+                        </div>
+                        <div className="relative z-20 max-w-4xl">
+                            <span className="inline-block label-md uppercase tracking-[0.3em] text-primary font-headline mb-4">Прецизионная редакция</span>
+                            <h1 className="text-6xl md:text-8xl font-black font-headline leading-[0.9] tracking-tighter text-on-surface mb-8">
+                                Печатайте свои идеи <br />с <span className="text-primary-container">идеальной точностью</span>
+                            </h1>
+                            <p className="text-xl text-secondary max-w-xl mb-10 leading-relaxed">
+                                Использование мощи Bambu Lab A1 Mini для создания артефактов промышленного класса с индивидуальным подходом студии.
+                            </p>
+                            <div className="flex flex-wrap gap-4">
+                                <Link to="/order" className="filament-gradient text-on-primary-container px-10 py-4 font-headline font-bold text-sm uppercase tracking-widest rounded-lg active:scale-95 transition-transform flex items-center gap-2">
+                                    Начать печать
+                                    <span className="material-symbols-outlined text-lg">arrow_forward</span>
+                                </Link>
+                                <Link to="/catalog" className="border border-outline/20 hover:bg-surface-container transition-all px-10 py-4 font-headline font-bold text-sm uppercase tracking-widest rounded-lg inline-block">
+                                    Посмотреть примеры
+                                </Link>
+                            </div>
+                        </div>
+                        <div className="absolute bottom-12 right-12 hidden lg:block glass-hud p-6 rounded-xl border border-outline/10 max-w-xs">
+                            <div className="flex items-center gap-4 mb-4">
+                                <div className="w-3 h-3 rounded-full bg-primary-container animate-pulse"></div>
+                                <span className="text-xs font-headline font-bold uppercase tracking-wider text-on-surface">Система: Активна</span>
+                            </div>
+                            <div className="space-y-4">
+                                <div>
+                                    <div className="flex justify-between text-[10px] font-headline uppercase tracking-tighter text-secondary mb-1">
+                                        <span>Темп. сопла</span>
+                                        <span>220°C</span>
+                                    </div>
+                                    <div className="h-[2px] w-full bg-outline-variant/30 overflow-hidden">
+                                        <div className="h-full bg-primary w-[85%] shadow-[0_0_8px_#ffb5a0]"></div>
+                                    </div>
+                                </div>
+                                <div>
+                                    <div className="flex justify-between text-[10px] font-headline uppercase tracking-tighter text-secondary mb-1">
+                                        <span>Прогресс слоя</span>
+                                        <span>42%</span>
+                                    </div>
+                                    <div className="h-[2px] w-full bg-outline-variant/30 overflow-hidden">
+                                        <div className="h-full bg-primary w-[42%] shadow-[0_0_8px_#ffb5a0]"></div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </section>
+                </main>
+            );
+        };
+
+        const CatalogPage = () => {
+            return (
+                <main className="pt-32 pb-24 px-8 max-w-7xl mx-auto">
+                    <header className="mb-20">
+                        <div className="flex flex-col md:flex-row md:items-end justify-between gap-8">
+                            <div className="max-w-2xl">
+                                <span className="font-label text-primary font-bold tracking-[0.3em] uppercase text-[10px] mb-4 block">Архив моделей</span>
+                                <h1 className="font-headline text-6xl md:text-8xl font-black tracking-tighter leading-none mb-6">КАТАЛОГ<br /><span className="text-outline">ИДЕЙ</span></h1>
+                                <p className="text-secondary text-lg max-w-md border-l-2 border-primary-container pl-6 py-2">
+                                    Кураторская коллекция высокоточных 3D-ассетов, оптимизированных для качественной экструзии.
+                                </p>
+                            </div>
+                        </div>
+                    </header>
+                    <div className="grid grid-cols-1 md:grid-cols-12 gap-6">
+                        <div className="md:col-span-8 bg-surface-container rounded-xl overflow-hidden group">
+                            <div className="relative h-[400px] bg-surface-container-low overflow-hidden">
+                                <img className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105 opacity-80" src="https://lh3.googleusercontent.com/aida-public/AB6AXuDQbheVJyKt3fFfhegXwzVbdl6K7SvMQPHYnuPquppO90k4errx6GrRUV-kJr92yElpGfmryvF3N-4T8Kh4Oj2mJISgR-_Zj67LaJzr8jNWZjQdkMuFQ10UqrMXcvCLGHQjtliQvxILdjALhFg38hxeB3xr9L1chZ2QhTf0nQ6XHmQfEzOc__TzWX6F7-U54dIXX3fCKA0K8aqE8276ZL5N4SJ_ahbD1JRU1Imgm8Wj-VoLwrabQFpbZhUtWZClonXXMoyVLgsHHBYJ" />
+                                <div className="absolute inset-0 bg-gradient-to-t from-background via-transparent to-transparent opacity-90"></div>
+                                <div className="absolute bottom-8 left-8 right-8">
+                                    <h3 className="font-headline text-4xl font-bold tracking-tighter mb-2 uppercase">Органайзеры</h3>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </main>
+            );
+        };
+
+        const FAQPage = () => {
+            return (
+                <main className="pt-32 pb-24 px-8 max-w-7xl mx-auto">
+                    <header className="mb-24 flex flex-col md:flex-row md:items-end justify-between gap-8">
+                        <div className="max-w-3xl">
+                            <span className="text-primary font-label text-xs font-bold tracking-[0.3em] uppercase mb-4 block">Технические характеристики</span>
+                            <h1 className="text-6xl md:text-8xl font-headline font-black tracking-tighter leading-none mb-6">FAQ<br /><span className="text-primary">& ИНФО</span></h1>
+                        </div>
+                    </header>
+                    <section className="mb-32">
+                        <div className="space-y-4">
+                            <div className="bg-surface-container rounded-xl p-6 md:p-10">
+                                <h4 className="text-xl font-headline font-bold uppercase tracking-tight">Какова максимальная доступная область печати?</h4>
+                                <div className="mt-4 text-secondary leading-relaxed max-w-2xl">
+                                    A1 Mini обеспечивает точную область печати 180 x 180 x 180 мм.
+                                </div>
+                            </div>
+                        </div>
+                    </section>
+                </main>
+            );
+        };
+
+        const OrderPage = () => {
+            return (
+                <main className="pt-32 pb-24 px-6 max-w-7xl mx-auto">
+                    <header className="mb-16">
+                        <span className="font-label text-xs uppercase tracking-[0.3em] text-primary mb-4 block">Прецизионный процесс</span>
+                        <h1 className="font-headline text-5xl md:text-7xl font-black tracking-tighter mb-12 uppercase">Заказать <br /><span className="text-outline">3D-печать</span></h1>
+                    </header>
+                    <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
+                        <form className="lg:col-span-8 space-y-8" onSubmit={(e) => e.preventDefault()}>
+                            <section className="bg-surface-container p-8 rounded-lg">
+                                <h2 className="font-headline font-bold text-xl mb-8 flex items-center gap-3">
+                                    <span className="w-8 h-[1px] bg-primary-container"></span>
+                                    Данные клиента
+                                </h2>
+                                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                                    <input className="w-full bg-surface-container-lowest border-none focus:ring-1 focus:ring-primary rounded-md p-4 text-sm font-body" placeholder="ИМЯ" type="text" />
+                                    <input className="w-full bg-surface-container-lowest border-none focus:ring-1 focus:ring-primary rounded-md p-4 text-sm font-body" placeholder="EMAIL" type="email" />
+                                </div>
+                            </section>
+                            <div className="flex justify-end">
+                                <button className="bg-primary-container text-on-primary-container px-12 py-5 rounded-lg font-headline font-black text-sm uppercase tracking-[0.2em] hover:bg-primary transition-all duration-300 active:scale-95 flex items-center gap-3" type="submit">
+                                    Отправить заказ
+                                    <span className="material-symbols-outlined text-lg">arrow_forward</span>
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+                </main>
+            );
+        };
+
+        const App = () => {
+            return (
+                <MemoryRouter>
+                    <div className="min-h-screen flex flex-col bg-background text-on-surface">
+                        <Navbar />
+                        <div className="flex-grow">
+                            <Routes>
+                                <Route path="/" element={<HomePage />} />
+                                <Route path="/catalog" element={<CatalogPage />} />
+                                <Route path="/faq" element={<FAQPage />} />
+                                <Route path="/order" element={<OrderPage />} />
+                            </Routes>
+                        </div>
+                        <Footer />
+                    </div>
+                </MemoryRouter>
+            );
+        };
+
+        const root = createRoot(document.getElementById('root'));
+        root.render(<App />);
+    </script>
+</body>
+</html>
